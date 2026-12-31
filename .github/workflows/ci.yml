@@ -49,8 +49,14 @@ jobs:
       - run: npx tsc --noEmit
 
   image:
-    name: Server image with 512 MB and a restart
+    name: Server image, load and restart (${{ matrix.mem }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {mem: 512m, cpus: "0.5"}
+          - {mem: 2g, cpus: "1"}
     steps:
       - uses: actions/checkout@v4
       - run: docker build -f 01_Source_Code/Backend/Dockerfile -t pratisaad-api .
@@ -59,4 +65,8 @@ jobs:
           python-version: "3.11"
       - run: pip install httpx pillow numpy
       - name: Start like Render, load it, replace the container, look for the data
+        timeout-minutes: 20
         run: bash 01_Source_Code/Other_Files/scripts/check-image.sh
+        env:
+          MEM: ${{ matrix.mem }}
+          CPUS: ${{ matrix.cpus }}
