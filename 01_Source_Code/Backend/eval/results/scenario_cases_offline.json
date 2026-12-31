@@ -1,0 +1,49 @@
+{
+ "mode": "offline",
+ "issues": {
+  "cases": 30,
+  "relationship_right": 29,
+  "accuracy": 0.967,
+  "departments_right": 23,
+  "departments": 23,
+  "privacy_leaks": 0
+ },
+ "jurisdiction": {
+  "inside_accepted": "15/15",
+  "outside_refused": "15/15",
+  "unclear_asked": "4/4"
+ },
+ "grouping": {
+  "pairs": 25,
+  "right_merges": 12,
+  "wrong_merges": 0,
+  "missed_matches": 1,
+  "right_separate": 12,
+  "precision": 1.0,
+  "recall": 0.923,
+  "unclear_sent_to_officer": "3/3",
+  "not_filed": 0
+ },
+ "reply_ms": {
+  "messages": 132,
+  "median": 49,
+  "p95": 57
+ },
+ "misses": [
+  [
+   "issues",
+   "A tree fell on the electric wire in Kandhar and blocked the road",
+   [
+    "one_incident",
+    "single"
+   ],
+   "unclear"
+  ],
+  [
+   "pair",
+   "Exposed electric wire near Kandhar bus stand",
+   "Live wire hanging near Kandhar bus stand",
+   "suggested"
+  ]
+ ]
+}

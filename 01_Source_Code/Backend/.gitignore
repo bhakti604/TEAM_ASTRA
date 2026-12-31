@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.db
+.env
+uploads/
+app/ml/*.joblib
+data/cache/history_fake-embed-*.npz

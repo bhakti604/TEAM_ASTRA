@@ -1,0 +1,64 @@
+{
+ "mode": "offline",
+ "issues": {
+  "cases": 12,
+  "relationship_right": 11,
+  "accuracy": 0.917,
+  "departments_right": 8,
+  "departments": 9,
+  "privacy_leaks": 0
+ },
+ "jurisdiction": {
+  "inside_accepted": "4/5",
+  "outside_refused": "6/6",
+  "unclear_asked": "2/2"
+ },
+ "grouping": {
+  "pairs": 10,
+  "right_merges": 4,
+  "wrong_merges": 0,
+  "missed_matches": 1,
+  "right_separate": 5,
+  "precision": 1.0,
+  "recall": 0.8,
+  "unclear_sent_to_officer": "1/1",
+  "not_filed": 0
+ },
+ "reply_ms": {
+  "messages": 47,
+  "median": 49,
+  "p95": 54
+ },
+ "misses": [
+  [
+   "issues",
+   "Water main burst and flooded the road, now it is full of potholes, Biloli",
+   [
+    "one_incident",
+    "single"
+   ],
+   "unclear"
+  ],
+  [
+   "routing",
+   "कचरा गाड़ी नहीं आती और बिजली भी बार-बार जाती है, भोकर",
+   "D005",
+   [
+    "D003",
+    "D020"
+   ]
+  ],
+  [
+   "place",
+   "We shifted from Mumbai; in Umri the tap water is dirty",
+   true,
+   null
+  ],
+  [
+   "pair",
+   "Dustbin overflowing at Degloor market",
+   "Garbage bin is full at Degloor market",
+   "suggested"
+  ]
+ ]
+}

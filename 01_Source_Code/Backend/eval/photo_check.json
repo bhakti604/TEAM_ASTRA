@@ -1,0 +1,467 @@
+{
+ "sets": {
+  "A (used while adjusting)": {
+   "images": 720,
+   "pairs": 1000,
+   "table": {
+    "same file again": {
+     "expect": "found",
+     "pairs": 40,
+     "previous": 40,
+     "now": 40,
+     "now_by_kind": {
+      "street": 10,
+      "soft": 10,
+      "rough": 10,
+      "rows": 10
+     }
+    },
+    "resized": {
+     "expect": "found",
+     "pairs": 40,
+     "previous": 40,
+     "now": 40,
+     "now_by_kind": {
+      "street": 10,
+      "soft": 10,
+      "rough": 10,
+      "rows": 10
+     }
+    },
+    "cut on the left": {
+     "expect": "found",
+     "pairs": 40,
+     "previous": 23,
+     "now": 40,
+     "now_by_kind": {
+      "street": 10,
+      "soft": 10,
+      "rough": 10,
+      "rows": 10
+     }
+    },
+    "cut on the right": {
+     "expect": "found",
+     "pairs": 40,
+     "previous": 26,
+     "now": 40,
+     "now_by_kind": {
+      "street": 10,
+      "soft": 10,
+      "rough": 10,
+      "rows": 10
+     }
+    },
+    "cut on both sides": {
+     "expect": "found",
+     "pairs": 40,
+     "previous": 25,
+     "now": 40,
+     "now_by_kind": {
+      "street": 10,
+      "soft": 10,
+      "rough": 10,
+      "rows": 10
+     }
+    },
+    "slim side cut": {
+     "expect": "found",
+     "pairs": 40,
+     "previous": 18,
+     "now": 40,
+     "now_by_kind": {
+      "street": 10,
+      "soft": 10,
+      "rough": 10,
+      "rows": 10
+     }
+    },
+    "cut top or bottom": {
+     "expect": "found",
+     "pairs": 40,
+     "previous": 3,
+     "now": 40,
+     "now_by_kind": {
+      "street": 10,
+      "soft": 10,
+      "rough": 10,
+      "rows": 10
+     }
+    },
+    "ordinary crop": {
+     "expect": "found",
+     "pairs": 40,
+     "previous": 36,
+     "now": 39,
+     "now_by_kind": {
+      "street": 10,
+      "soft": 10,
+      "rough": 10,
+      "rows": 9
+     }
+    },
+    "very narrow side piece": {
+     "expect": "found",
+     "pairs": 40,
+     "previous": 7,
+     "now": 40,
+     "now_by_kind": {
+      "street": 10,
+      "soft": 10,
+      "rough": 10,
+      "rows": 10
+     }
+    },
+    "mirrored": {
+     "expect": "not built for",
+     "pairs": 40,
+     "previous": 0,
+     "now": 0,
+     "now_by_kind": {
+      "street": 0,
+      "soft": 0,
+      "rough": 0,
+      "rows": 0
+     }
+    },
+    "turned by 3 degrees": {
+     "expect": "not built for",
+     "pairs": 40,
+     "previous": 10,
+     "now": 11,
+     "now_by_kind": {
+      "street": 0,
+      "soft": 10,
+      "rough": 1,
+      "rows": 0
+     }
+    },
+    "squeezed by 15 %": {
+     "expect": "not built for",
+     "pairs": 40,
+     "previous": 40,
+     "now": 40,
+     "now_by_kind": {
+      "street": 10,
+      "soft": 10,
+      "rough": 10,
+      "rows": 10
+     }
+    },
+    "side cut and resized": {
+     "expect": "found",
+     "pairs": 40,
+     "previous": 23,
+     "now": 40,
+     "now_by_kind": {
+      "street": 10,
+      "soft": 10,
+      "rough": 10,
+      "rows": 10
+     }
+    },
+    "honest repair, moved a little": {
+     "expect": "nothing",
+     "pairs": 40,
+     "previous": 0,
+     "now": 0,
+     "now_by_kind": {
+      "street": 0,
+      "soft": 0,
+      "rough": 0,
+      "rows": 0
+     }
+    },
+    "honest repair, came closer": {
+     "expect": "nothing",
+     "pairs": 40,
+     "previous": 0,
+     "now": 0,
+     "now_by_kind": {
+      "street": 0,
+      "soft": 0,
+      "rough": 0,
+      "rows": 0
+     }
+    },
+    "honest repair, wider phone picture": {
+     "expect": "nothing",
+     "pairs": 40,
+     "previous": 0,
+     "now": 0,
+     "now_by_kind": {
+      "street": 0,
+      "soft": 0,
+      "rough": 0,
+      "rows": 0
+     }
+    },
+    "different scene": {
+     "expect": "nothing",
+     "pairs": 320,
+     "previous": 0,
+     "now": 0,
+     "now_by_kind": {
+      "street": 0,
+      "soft": 0,
+      "rough": 0,
+      "rows": 0
+     }
+    },
+    "different scene, other shape": {
+     "expect": "nothing",
+     "pairs": 40,
+     "previous": 0,
+     "now": 0,
+     "now_by_kind": {
+      "street": 0,
+      "soft": 0,
+      "rough": 0,
+      "rows": 0
+     }
+    }
+   },
+   "previous_false_negatives": 159,
+   "previous_false_positives": 0,
+   "now_false_negatives": 1,
+   "now_false_positives": 0,
+   "prepare_ms_per_photo": 166.5,
+   "compare_ms_per_pair": {
+    "previous": 17.77,
+    "now": 13.68
+   }
+  },
+  "B (made afterwards)": {
+   "images": 720,
+   "pairs": 1000,
+   "table": {
+    "same file again": {
+     "expect": "found",
+     "pairs": 40,
+     "previous": 40,
+     "now": 40,
+     "now_by_kind": {
+      "street": 10,
+      "soft": 10,
+      "rough": 10,
+      "rows": 10
+     }
+    },
+    "resized": {
+     "expect": "found",
+     "pairs": 40,
+     "previous": 40,
+     "now": 40,
+     "now_by_kind": {
+      "street": 10,
+      "soft": 10,
+      "rough": 10,
+      "rows": 10
+     }
+    },
+    "cut on the left": {
+     "expect": "found",
+     "pairs": 40,
+     "previous": 25,
+     "now": 40,
+     "now_by_kind": {
+      "street": 10,
+      "soft": 10,
+      "rough": 10,
+      "rows": 10
+     }
+    },
+    "cut on the right": {
+     "expect": "found",
+     "pairs": 40,
+     "previous": 25,
+     "now": 40,
+     "now_by_kind": {
+      "street": 10,
+      "soft": 10,
+      "rough": 10,
+      "rows": 10
+     }
+    },
+    "cut on both sides": {
+     "expect": "found",
+     "pairs": 40,
+     "previous": 24,
+     "now": 40,
+     "now_by_kind": {
+      "street": 10,
+      "soft": 10,
+      "rough": 10,
+      "rows": 10
+     }
+    },
+    "slim side cut": {
+     "expect": "found",
+     "pairs": 40,
+     "previous": 18,
+     "now": 40,
+     "now_by_kind": {
+      "street": 10,
+      "soft": 10,
+      "rough": 10,
+      "rows": 10
+     }
+    },
+    "cut top or bottom": {
+     "expect": "found",
+     "pairs": 40,
+     "previous": 1,
+     "now": 40,
+     "now_by_kind": {
+      "street": 10,
+      "soft": 10,
+      "rough": 10,
+      "rows": 10
+     }
+    },
+    "ordinary crop": {
+     "expect": "found",
+     "pairs": 40,
+     "previous": 38,
+     "now": 40,
+     "now_by_kind": {
+      "street": 10,
+      "soft": 10,
+      "rough": 10,
+      "rows": 10
+     }
+    },
+    "very narrow side piece": {
+     "expect": "found",
+     "pairs": 40,
+     "previous": 9,
+     "now": 40,
+     "now_by_kind": {
+      "street": 10,
+      "soft": 10,
+      "rough": 10,
+      "rows": 10
+     }
+    },
+    "mirrored": {
+     "expect": "not built for",
+     "pairs": 40,
+     "previous": 0,
+     "now": 0,
+     "now_by_kind": {
+      "street": 0,
+      "soft": 0,
+      "rough": 0,
+      "rows": 0
+     }
+    },
+    "turned by 3 degrees": {
+     "expect": "not built for",
+     "pairs": 40,
+     "previous": 10,
+     "now": 11,
+     "now_by_kind": {
+      "street": 0,
+      "soft": 10,
+      "rough": 1,
+      "rows": 0
+     }
+    },
+    "squeezed by 15 %": {
+     "expect": "not built for",
+     "pairs": 40,
+     "previous": 40,
+     "now": 40,
+     "now_by_kind": {
+      "street": 10,
+      "soft": 10,
+      "rough": 10,
+      "rows": 10
+     }
+    },
+    "side cut and resized": {
+     "expect": "found",
+     "pairs": 40,
+     "previous": 26,
+     "now": 40,
+     "now_by_kind": {
+      "street": 10,
+      "soft": 10,
+      "rough": 10,
+      "rows": 10
+     }
+    },
+    "honest repair, moved a little": {
+     "expect": "nothing",
+     "pairs": 40,
+     "previous": 0,
+     "now": 0,
+     "now_by_kind": {
+      "street": 0,
+      "soft": 0,
+      "rough": 0,
+      "rows": 0
+     }
+    },
+    "honest repair, came closer": {
+     "expect": "nothing",
+     "pairs": 40,
+     "previous": 0,
+     "now": 0,
+     "now_by_kind": {
+      "street": 0,
+      "soft": 0,
+      "rough": 0,
+      "rows": 0
+     }
+    },
+    "honest repair, wider phone picture": {
+     "expect": "nothing",
+     "pairs": 40,
+     "previous": 0,
+     "now": 0,
+     "now_by_kind": {
+      "street": 0,
+      "soft": 0,
+      "rough": 0,
+      "rows": 0
+     }
+    },
+    "different scene": {
+     "expect": "nothing",
+     "pairs": 320,
+     "previous": 0,
+     "now": 0,
+     "now_by_kind": {
+      "street": 0,
+      "soft": 0,
+      "rough": 0,
+      "rows": 0
+     }
+    },
+    "different scene, other shape": {
+     "expect": "nothing",
+     "pairs": 40,
+     "previous": 0,
+     "now": 0,
+     "now_by_kind": {
+      "street": 0,
+      "soft": 0,
+      "rough": 0,
+      "rows": 0
+     }
+    }
+   },
+   "previous_false_negatives": 154,
+   "previous_false_positives": 0,
+   "now_false_negatives": 0,
+   "now_false_positives": 0,
+   "prepare_ms_per_photo": 153.7,
+   "compare_ms_per_pair": {
+    "previous": 14.94,
+    "now": 11.67
+   }
+  }
+ },
+ "note": "Generated pictures, no real photos."
+}

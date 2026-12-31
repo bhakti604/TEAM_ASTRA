@@ -1,0 +1,9 @@
+{
+  "name": "pratisaad-mobile",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Android shell for the PRATISAAD citizen web app",
+  "scripts": { "sync": "cap sync android", "open": "cap open android" },
+  "dependencies": { "@capacitor/android": "^8.0.0", "@capacitor/core": "^8.0.0" },
+  "devDependencies": { "@capacitor/cli": "^8.0.0", "typescript": "^5.0.0" }
+}
