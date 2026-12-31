@@ -49,14 +49,15 @@ jobs:
       - run: npx tsc --noEmit
 
   image:
-    name: Server image, load and restart (${{ matrix.mem }})
+    name: Server image, load and restart (${{ matrix.mem }}, ${{ matrix.citizens }} at once)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {mem: 512m, cpus: "0.5"}
-          - {mem: 2g, cpus: "1"}
+          - {mem: 512m, cpus: "0.5", citizens: 2, officers: 2, n: 100}
+          - {mem: 512m, cpus: "0.5", citizens: 10, officers: 4, n: 300}
+          - {mem: 2g, cpus: "1", citizens: 10, officers: 4, n: 1000}
     steps:
       - uses: actions/checkout@v4
       - run: docker build -f 01_Source_Code/Backend/Dockerfile -t pratisaad-api .
@@ -70,3 +71,6 @@ jobs:
         env:
           MEM: ${{ matrix.mem }}
           CPUS: ${{ matrix.cpus }}
+          CITIZENS: ${{ matrix.citizens }}
+          OFFICERS: ${{ matrix.officers }}
+          N: ${{ matrix.n }}

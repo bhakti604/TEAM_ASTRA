@@ -5,6 +5,7 @@
 
 `load`: many citizens at once file complaints with photos, while officers read the queue, the maps and the live stream.
 Needs ADMIN_USERNAME=load-admin on that server; the test password comes from the variable LOAD_PASSWORD."""
+import contextlib
 import io
 import json
 import os
@@ -27,11 +28,21 @@ PASSWORD = os.environ.get("LOAD_PASSWORD", "")
 took: dict[str, list[float]] = {}
 errors: list[str] = []
 lock = threading.Lock()
+CITIZENS, OFFICERS = int(os.environ.get("CITIZENS", "10")), int(os.environ.get("OFFICERS", "4"))  # at the same time
+
+
+class ServerGone(Exception):
+    pass
 
 
 def call(c, name, method, url, ok=(200, 201), **kw):
     t = time.perf_counter()
-    r = c.request(method, url, **kw)
+    try:
+        r = c.request(method, url, **kw)
+    except httpx.HTTPError as e:
+        with lock:
+            errors.append(f"{name}: no answer ({type(e).__name__})")
+        raise ServerGone from None
     with lock:
         took.setdefault(name, []).append(time.perf_counter() - t)
         if r.status_code not in ok:
@@ -78,7 +89,7 @@ def admin(base):
 
 
 def officer(base, stop):
-    with admin(base) as c:
+    with contextlib.suppress(ServerGone), admin(base) as c:
         while not stop.is_set():
             for u in ("/api/grievances?limit=100", "/api/officer/summary", "/api/incidents", "/api/map/hotspots", "/api/alerts", "/api/recurring"):
                 call(c, "officer reads " + u.split("?")[0], "GET", u)
@@ -90,11 +101,11 @@ def load(base, state, total):
     with admin(base) as a:
         for v in ("V2", "V3", "V4"):
             call(a, "activate a policy", "POST", "/api/policy/activate", json={"version": v})
-        readers = [threading.Thread(target=officer, args=(base, stop), daemon=True) for _ in range(4)]
+        readers = [threading.Thread(target=officer, args=(base, stop), daemon=True) for _ in range(OFFICERS)]
         for t in readers:
             t.start()
         began, people = time.perf_counter(), max(1, total // 10)
-        with ThreadPoolExecutor(10) as pool:
+        with ThreadPoolExecutor(CITIZENS) as pool:
             made = [g for x in pool.map(lambda n: citizen(base, n, 10, photos, seed), range(people)) for g in x]
         seconds = time.perf_counter() - began
         # officers add the photo of the finished work: each is compared with the newest others, also mirrored
@@ -109,7 +120,7 @@ def load(base, state, total):
         out = {"complaints": len(made), "example": g, "photo": shots[0]["id"], "photo_bytes": len(a.get(f"/api/grievances/{g}/photos/{shots[0]['id']}").content),
                "listed": len(a.get("/api/grievances?limit=500").json()), "chain": a.get("/api/audit-logs/verify").json()}
     json.dump(out, open(state, "w", encoding="utf-8"))
-    print(f"{len(made)} complaints in {seconds:.0f} s by 10 citizens at a time, with 4 officers reading; {len(errors)} errors")
+    print(f"{len(made)} complaints in {seconds:.0f} s by {CITIZENS} citizens at a time, with {OFFICERS} officers reading; {len(errors)} errors")
     for k, v in sorted(took.items(), key=lambda x: -statistics.median(x[1])):
         print(f"  {k:38} {len(v):5} times   middle {statistics.median(v):6.2f} s   slowest {max(v):6.2f} s")
     for e in errors[:10]:
@@ -132,4 +143,10 @@ def verify(base, state):
 
 if __name__ == "__main__":
     what, base, state = sys.argv[1:4]
-    sys.exit(load(base, state, int(sys.argv[4]) if len(sys.argv) > 4 else 300) if what == "load" else verify(base, state))
+    try:
+        code = load(base, state, int(sys.argv[4]) if len(sys.argv) > 4 else 300) if what == "load" else verify(base, state)
+    except (ServerGone, httpx.HTTPError):
+        print(f"THE SERVER STOPPED ANSWERING after {len(took.get('send a complaint', []))} complaints. First error: {errors[0] if errors else 'none'}")
+        code = 1
+    sys.stdout.flush()
+    os._exit(code)  # do not wait for the reading threads
