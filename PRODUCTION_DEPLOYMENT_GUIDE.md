@@ -10,6 +10,24 @@ Status: **prepared, not deployed.** No live address exists yet for this version.
 
 You need: this repository's `production` branch, a Render account with a payment card, and a Vercel account. All steps cost nothing until step 2.
 
+## Cost per month
+
+Prices from render.com and vercel.com, read on 31 December 2026, in US dollars before tax. Check them again before paying.
+
+| | Demonstration: 512 MB | Real use: 2 GB |
+|---|---|---|
+| Backend server | 7.00 | 25.00 |
+| Disk, 1 GB | 0.25 | 0.25 |
+| Disk snapshots, 7 days | no extra price stated | no extra price stated |
+| Outgoing traffic | 5 GB included, then 0.15 per GB | the same |
+| Render workspace (Hobby) and 500 build minutes | 0 | 0 |
+| Website on Vercel (Hobby) | 0 | 0 |
+| **Total** | **7.25** | **25.25** |
+
+Extra traffic for five officers working all day is estimated at 3 to 10 GB a month, about 0 to 1 dollar. Gemini, SMS and email are billed by their providers if you use them. 1 GB holds roughly 2,000 to 3,000 photos; each further GB costs 0.25.
+
+The size is the line `plan:` in `render.yaml`: `0.5c-512mb` or `1c-2g`. The reasons are in [PRODUCTION_TEST_REPORT.md](PRODUCTION_TEST_REPORT.md).
+
 ## 1. Before you start
 
 1. Make the hash of the administrator's password on your own computer, in `01_Source_Code/Backend` with its Python environment active: `python -m app.services.passwords hash`. Use a new password of at least 12 characters.
@@ -48,7 +66,7 @@ Follow the list in [PRODUCTION_TEST_REPORT.md](PRODUCTION_TEST_REPORT.md), with 
 ## Later updates
 
 1. Push tested changes to `production`. The checks in **Actions** must be green.
-2. Open **Backups** below and make sure a copy of today exists.
+2. In the service's **Shell**, run `ls /data/backups` and make sure a copy of today exists.
 3. Render: **Manual Deploy → Deploy latest commit**. The service is unavailable for a short time, because a disk can belong to only one running server. Nothing deploys by itself.
 4. Vercel builds the website when `production` changes.
 

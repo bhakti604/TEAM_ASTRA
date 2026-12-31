@@ -7,7 +7,7 @@ services:
     runtime: docker
     branch: production
     region: singapore                 # nearest to Nanded; cannot be changed later
-    plan: 0.5c-512mb                  # formerly "Starter"
+    plan: 0.5c-512mb                  # formerly "Starter"; for real use 1c-2g (25 USD), see PRODUCTION_TEST_REPORT.md
     dockerfilePath: ./01_Source_Code/Backend/Dockerfile
     dockerContext: .
     healthCheckPath: /api/health
