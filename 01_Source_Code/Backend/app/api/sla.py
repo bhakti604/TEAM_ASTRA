@@ -33,6 +33,8 @@ def run(as_of: datetime | None = Query(None, description="Demo only: pretend it 
 def grievance_risk(gid: str, as_of: datetime | None = None, db: Session = Depends(get_db),
                     who: Who = Depends(require_officer)):
     """Breach risk for one case, with the reason in plain words."""
+    if as_of is not None and not settings.demo_time_travel:
+        raise HTTPException(403, "Time travel is disabled (DEMO_TIME_TRAVEL=false)")
     g = case_grievance(db, who, gid)
     a = assess(db, g, as_of.replace(tzinfo=None) if as_of else None)
     if a is None:

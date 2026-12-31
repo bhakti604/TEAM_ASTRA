@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { officerApi, type DrillStatus, type Hotspot } from "@/lib/officer-api";
+import { useDemo } from "./useDemo";
 import { NO_OPEN, RISK_STEPS } from "./risk";
 import { btnGhost, btnPrimary, Card, ErrorNote, field, parseUtc } from "./ui";
 
@@ -30,6 +31,7 @@ const TILES: { key: keyof NonNullable<DrillStatus["counters"]>; label: string; h
 ];
 
 export function DrillPanel() {
+  const demo = useDemo();
   const [st, setSt] = useState<DrillStatus | null>(null);
   const [map, setMap] = useState<Hotspot[] | null>(null);
   const [ai, setAi] = useState<"offline" | "live">("offline");
@@ -85,7 +87,7 @@ export function DrillPanel() {
             <input type="number" min={0} max={147} className={`${field} mt-1 w-32`} value={limit}
                    onChange={(e) => setLimit(Number(e.target.value))} disabled={running} />
           </label>
-          {!running ? (
+          {!running && !demo.time_travel ? <p className="text-sm font-semibold">The drill is switched off on this server: it files invented complaints.</p> : !running ? (
             <button type="button" className={`${btnPrimary} min-h-11 px-5 text-base`}
               onClick={async () => {
                 setError(null);

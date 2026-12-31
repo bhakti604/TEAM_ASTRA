@@ -110,6 +110,7 @@ export function CasePhotos({ g, onDone }: { g: Grievance; onDone: () => Promise<
       }} />
     </label>
   );
+  const own = !!ev?.uploaded_by && ev.uploaded_by === me?.username; // the server refuses it too
   const v = ev ? VERDICT[ev.verdict] : null;
   return (
     <Card title="Photo evidence" right={<span className="flex flex-wrap justify-end gap-2">{busy && <span className="text-xs text-muted">Working…</span>}{upload("before", "Add before photo")}{upload("after", "Add photo of the finished work")}</span>}>
@@ -141,10 +142,11 @@ export function CasePhotos({ g, onDone }: { g: Grievance; onDone: () => Promise<
             <p className="mt-2 font-semibold">{DECIDED[ev.decision]} by {ev.decided_by}{ev.decision_note ? `: ${ev.decision_note}` : ""}</p>
           )}
           {(!ev.decision || ev.decision === "MORE_REQUESTED") && !decides && <p className="mt-2 font-semibold">Your supervisor or a senior officer decides about these photos.</p>}
+          {(!ev.decision || ev.decision === "MORE_REQUESTED") && decides && own && <p className="mt-2 font-semibold">You uploaded this photo, so another supervisor or senior officer must accept it.</p>}
           {(!ev.decision || ev.decision === "MORE_REQUESTED") && decides && (
             <div className="mt-3 flex flex-wrap gap-2">
               <input aria-label="Reason for the evidence decision" className={`${field} flex-1 basis-52`} placeholder="What did you check?" value={note} onChange={(e) => setNote(e.target.value)} />
-              <button type="button" className={btnPrimary} disabled={busy} onClick={() => run(() => officerApi.decideEvidence(id, "ACCEPT", note.trim()))}>Accept evidence</button>
+              {!own && <button type="button" className={btnPrimary} disabled={busy} onClick={() => run(() => officerApi.decideEvidence(id, "ACCEPT", note.trim()))}>Accept evidence</button>}
               <button type="button" className={btnGhost} disabled={busy} onClick={() => run(() => officerApi.decideEvidence(id, "REJECT", note.trim()))}>Reject</button>
               {!ev.decision && <button type="button" className={btnGhost} disabled={busy} onClick={() => run(() => officerApi.decideEvidence(id, "MORE", note.trim()))}>Ask for more evidence</button>}
             </div>

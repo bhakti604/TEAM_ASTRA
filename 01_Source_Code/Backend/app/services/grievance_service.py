@@ -60,6 +60,7 @@ def _protect(db: Session, g: Grievance, p: Private) -> None:
     if p.mode == privacy.ANONYMOUS:
         db.flush()
         db.get(AnonymousAccess, p.filer.verifier).grievance_id = g.id
+        privacy.hide_home(g)
         if p.words:
             db.add(ProtectedIdentity(grievance_id=g.id, sealed=vault.seal({"words": p.words})))
         return

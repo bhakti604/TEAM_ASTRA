@@ -9,7 +9,7 @@ from app.db.session import SessionLocal
 from app.services import policy, reminders
 from app.services.audit_chain import verify_chain
 from tests.conftest import own
-from tests.test_ext4_evidence import KINWAT, NOW, citizen, jpeg, officer, scene, who
+from tests.test_ext4_evidence import KINWAT, NOW, citizen, jpeg, officer, scene, second, who
 from tests.test_ext6_hotspots import leak
 
 pytestmark = pytest.mark.usefixtures("own_db")
@@ -48,7 +48,7 @@ def resolve(client, gid):
 def prove(client, gid, seed):
     citizen(client, gid, jpeg(scene(seed, hole=True), at=NOW, gps=KINWAT))
     officer(client, gid, jpeg(scene(seed, shift=25), at=NOW + timedelta(hours=1), gps=KINWAT))
-    assert client.post(f"/api/grievances/{gid}/evidence/decision", json={"decision": "ACCEPT"}).json()["decision"] == "ACCEPTED"
+    assert second(client, gid, uploader="officer-a").json()["decision"] == "ACCEPTED"
 
 
 def test_a_two_departments_a_prerequisite_and_a_loop(client):

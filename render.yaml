@@ -1,0 +1,50 @@
+# Render Blueprint for the PRATISAAD backend. PAID: about 7.25 USD a month (0.5 CPU / 512 MB + 1 GB disk) plus tax.
+# Dashboard -> New -> Blueprint -> this repository, branch "production". Values marked sync: false are typed in the dashboard.
+# The website goes to Vercel: see PRODUCTION_DEPLOYMENT_GUIDE.md.
+services:
+  - type: web
+    name: pratisaad-production-api
+    runtime: docker
+    branch: production
+    region: singapore                 # nearest to Nanded; cannot be changed later
+    plan: 0.5c-512mb                  # formerly "Starter"
+    dockerfilePath: ./01_Source_Code/Backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeployTrigger: "off"          # nothing goes live without somebody pressing Deploy
+    maxShutdownDelaySeconds: 30
+    disk:                             # one disk = one instance, and a short interruption at every deployment
+      name: pratisaad-data
+      mountPath: /data
+      sizeGB: 1                       # can be enlarged later, never reduced
+    envVars:
+      - key: DATABASE_URL
+        value: sqlite:////data/pratisaad.db
+      - key: UPLOAD_DIR
+        value: /data/uploads
+      - key: BACKUP_DIR
+        value: /data/backups
+      - key: PRODUCTION               # demonstration tools off; no start with missing secrets
+        value: "true"
+      - key: DEMO_TAMPER_ENABLED
+        value: "false"
+      - key: DEMO_TIME_TRAVEL
+        value: "false"
+      - key: TRUST_PROXY_HEADERS
+        value: "true"
+      - key: LANGFUSE_PUBLIC_TRACES
+        value: "false"
+      - key: CORS_ORIGINS             # the https:// address of the website, without a slash at the end
+        sync: false
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD_HASH      # python -m app.services.passwords hash
+        sync: false
+      - key: AUTH_SECRET              # signs login sessions
+        generateValue: true
+      - key: IDENTITY_KEY             # opens confidential identities and photos: keep a copy, never change it
+        generateValue: true
+      - key: CITIZEN_REF_SALT
+        generateValue: true
+      - key: GOOGLE_API_KEY           # optional: without it the offline rules answer
+        sync: false

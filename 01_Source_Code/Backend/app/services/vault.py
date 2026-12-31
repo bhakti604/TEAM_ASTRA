@@ -30,7 +30,7 @@ def private_file(path: Path, text: str) -> None:
 
 
 def on_server() -> bool:
-    return bool(os.environ.get("RENDER") or os.environ.get("VERCEL"))
+    return settings.production or bool(os.environ.get("RENDER") or os.environ.get("VERCEL"))
 
 
 @lru_cache(1)

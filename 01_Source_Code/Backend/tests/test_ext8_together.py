@@ -9,7 +9,7 @@ from app.db.session import SessionLocal
 from app.services import policy
 from app.services.audit_chain import verify_chain
 from tests.conftest import own
-from tests.test_ext4_evidence import KINWAT, jpeg, scene, who
+from tests.test_ext4_evidence import KINWAT, jpeg, scene, second, who
 
 pytestmark = pytest.mark.usefixtures("own_db")
 
@@ -71,7 +71,7 @@ def test_one_complaint_through_everything(client):
     ev = client.post(f"/api/grievances/{gid}/photos", files={"file": ("b.jpg", jpeg(scene(70, shift=25), at=datetime.utcnow() + timedelta(hours=1), gps=KINWAT), "image/jpeg")},
                      data={"kind": "after"}).json()["evidence"]
     assert ev["verdict"] == "PLAUSIBLE", ev
-    client.post(f"/api/grievances/{gid}/evidence/decision", json={"accept": True})
+    assert second(client, gid, uploader="officer-a").json()["decision"] == "ACCEPTED"
     done = {"status": "RESOLVED", "actor": "HUMAN_OFFICER", "note": "Road and pipe repaired"}
     assert client.patch(f"/api/grievances/{gid}/status", json=done).status_code == 409
     for t in (pipe, road):

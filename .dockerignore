@@ -1,0 +1,18 @@
+# Only what the backend image needs; never secrets or local state
+*
+!01_Source_Code
+01_Source_Code/Frontend
+01_Source_Code/Database
+01_Source_Code/Other_Files/*
+!01_Source_Code/Other_Files/simulator
+**/.env
+**/.env.*
+**/.venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/*.db
+**/uploads
+01_Source_Code/Backend/tests
+01_Source_Code/Backend/app/ml/*.joblib
+01_Source_Code/Backend/eval/results/*_offline_*.json

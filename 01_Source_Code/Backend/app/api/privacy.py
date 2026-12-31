@@ -15,7 +15,7 @@ from app.services import privacy, ratelimit, vault
 from app.services.access import Who, case_grievance, require_scope
 from app.services.audit_chain import append_audit
 from app.services.clean_json import CleanJSON
-from app.services.pii import mask_pii
+from app.services.pii import mask_buildings, mask_pii
 from app.services.security import log_refused
 from app.services.untrusted import split_instructions
 from app.utils import iso
@@ -64,6 +64,8 @@ def write_message(gid: str, body: MessageIn, filer: Filer = Depends(require_file
     ratelimit.limit(f"message:{filer.id}", 20, 3600)
     g = owned_grievance(db, filer, gid)
     text = mask_pii(body.text.strip())[0]
+    if privacy.is_private(g):
+        text = mask_buildings(text)
     log_refused(db, g, split_instructions(text)[1], "message")
     db.add(CaseMessage(grievance_id=g.id, text=text))
     if db.scalar(select(Alert.id).where(Alert.grievance_id == g.id, Alert.type == "CITIZEN_MESSAGE", Alert.acknowledged.is_(False))) is None:

@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 from threading import Lock
 
 import numpy as np
-from PIL import ExifTags, Image, ImageFilter
+from PIL import ExifTags, Image, ImageFilter, ImageOps
 from scipy.fft import dct, irfft2, rfft2
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -175,6 +175,23 @@ def same_picture(a: Image.Image | Look, b: Image.Image | Look, pa: str, pb: str)
     return "crop" if _is_cut_from(a, b) or _is_cut_from(b, a) else None
 
 
+def mirrored(pid: str) -> tuple[Look, str] | None:
+    """The same photo seen in a mirror, with its fingerprint. Turning a picture round is the easiest way to pass off an old one."""
+    path = settings.upload_dir / f"{pid}.jpg"
+    if not path.is_file():
+        return None
+    with Image.open(path) as img:
+        img = ImageOps.mirror(img.convert("RGB"))
+        phash = measure(img)["phash"]
+        img.thumbnail((640, 640))
+        return Look(img), phash
+
+
+def _alike(img: Look, phash: str, mirror: tuple[Look, str] | None, other: Look, other_hash: str) -> str | None:
+    """'copy', 'crop', 'mirrored' or None."""
+    return same_picture(img, other, phash, other_hash) or ("mirrored" if mirror and same_picture(mirror[0], other, mirror[1], other_hash) else None)
+
+
 _looks: OrderedDict[str, Look] = OrderedDict()  # newest used last; about 0.7 MB each
 _looks_lock = Lock()
 KEEP_LOOKS = 2 * COMPARE_LIMIT
@@ -219,10 +236,10 @@ def _change(before: Look, after: Look) -> str:
 
 def reused(db: Session, p: Photo) -> str | None:
     """Is this picture the same as, or cut from, any other stored one? Used for the photos of a department's task."""
-    img = look_at(p.id)
+    img, mirror = look_at(p.id), mirrored(p.id)
     others = db.execute(select(Photo.id, Photo.phash, Photo.grievance_id).where(Photo.id != p.id, Photo.phash.is_not(None)).order_by(Photo.created_at.desc()).limit(COMPARE_LIMIT))
     for pid, phash, gid in others:
-        if p.phash and (other := look_at(pid)) and same_picture(img, other, p.phash, phash):
+        if p.phash and (other := look_at(pid)) and _alike(img, p.phash, mirror, other, phash):
             return "The photo repeats a picture " + ("already in this case" if gid == p.grievance_id else "used in another complaint")
     return None
 
@@ -247,12 +264,13 @@ def check(db: Session, g: Grievance) -> dict | None:
     others += list(db.scalars(select(Photo).where(Photo.grievance_id != g.id, Photo.phash.is_not(None)).order_by(Photo.created_at.desc()).limit(COMPARE_LIMIT)))
     others = [p for p in others if p.phash is not None and after.phash is not None]
     # plain values for the threads: database rows stay in this one
+    mirror = mirrored(after.id) if others else None
     with ThreadPoolExecutor(4) as pool:
-        kinds = list(pool.map(lambda x: same_picture(img, other, after.phash, x[1]) if (other := look_at(x[0])) else None, [(p.id, p.phash) for p in others]))
+        kinds = list(pool.map(lambda x: _alike(img, after.phash, mirror, other, x[1]) if (other := look_at(x[0])) else None, [(p.id, p.phash) for p in others]))
     for p, kind in zip(others, kinds):  # in the same order as always: this case first, then the newest photos
         if not kind:
             continue
-        what = "is the same picture as" if kind == "copy" else "is a cut-out of, or contains,"
+        what = "is the same picture as" if kind == "copy" else "is a mirrored copy of" if kind == "mirrored" else "is a cut-out of, or contains,"
         whose = ("the before photo of this case" if p.kind == "before" else "an earlier after photo of this case") if p.grievance_id == g.id else "a photo already used in another complaint"
         suspicious.append(f"The after photo {what} {whose}")
         break

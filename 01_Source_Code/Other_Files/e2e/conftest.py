@@ -46,7 +46,7 @@ def servers(request):
            "EMBEDDING_PROVIDER": "gemini", "LANGFUSE_ENABLED": "false", "SLA_WATCHER_ENABLED": "false", "UPLOAD_DIR": str(tmp / "up"),
            "CORS_ORIGINS": WEB, "AUTH_SECRET": "e2e", "IDENTITY_KEY": "e2e-identity-key", "ADMIN_USERNAME": ADMIN, "ADMIN_PASSWORD_HASH": hash_password(PASSWORD),
            "OFFICER_ACCESS_TOKEN": SERVICE, "RATE_LIMITS_ENABLED": "false", "SMTP_HOST": "", "TWILIO_ACCOUNT_SID": "", "WEBHOOK_URL": "",
-           "WEBHOOK_URLS": "{}", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONPATH": str(ROOT / "e2e")}
+           "WEBHOOK_URLS": "{}", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONPATH": str(Path(__file__).resolve().parent)}
     def start_api():
         return subprocess.Popen([sys.executable, "-m", "uvicorn", getattr(request.module, "SERVER", "app.main:app"), "--port", str(PORT), "--log-level", "warning"], cwd=ROOT / "Backend", env=env)
 

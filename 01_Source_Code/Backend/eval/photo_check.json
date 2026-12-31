@@ -113,15 +113,15 @@
      }
     },
     "mirrored": {
-     "expect": "not built for",
+     "expect": "found",
      "pairs": 40,
      "previous": 0,
-     "now": 0,
+     "now": 40,
      "now_by_kind": {
-      "street": 0,
-      "soft": 0,
-      "rough": 0,
-      "rows": 0
+      "street": 10,
+      "soft": 10,
+      "rough": 10,
+      "rows": 10
      }
     },
     "turned by 3 degrees": {
@@ -221,14 +221,14 @@
      }
     }
    },
-   "previous_false_negatives": 159,
+   "previous_false_negatives": 199,
    "previous_false_positives": 0,
    "now_false_negatives": 1,
    "now_false_positives": 0,
-   "prepare_ms_per_photo": 166.5,
+   "prepare_ms_per_photo": 298.8,
    "compare_ms_per_pair": {
-    "previous": 17.77,
-    "now": 13.68
+    "previous": 14.78,
+    "now": 24.51
    }
   },
   "B (made afterwards)": {
@@ -344,15 +344,15 @@
      }
     },
     "mirrored": {
-     "expect": "not built for",
+     "expect": "found",
      "pairs": 40,
      "previous": 0,
-     "now": 0,
+     "now": 40,
      "now_by_kind": {
-      "street": 0,
-      "soft": 0,
-      "rough": 0,
-      "rows": 0
+      "street": 10,
+      "soft": 10,
+      "rough": 10,
+      "rows": 10
      }
     },
     "turned by 3 degrees": {
@@ -452,14 +452,14 @@
      }
     }
    },
-   "previous_false_negatives": 154,
+   "previous_false_negatives": 194,
    "previous_false_positives": 0,
    "now_false_negatives": 0,
    "now_false_positives": 0,
-   "prepare_ms_per_photo": 153.7,
+   "prepare_ms_per_photo": 243.2,
    "compare_ms_per_pair": {
-    "previous": 14.94,
-    "now": 11.67
+    "previous": 12.71,
+    "now": 21.14
    }
   }
  },

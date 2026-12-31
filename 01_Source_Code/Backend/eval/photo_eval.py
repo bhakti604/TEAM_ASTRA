@@ -9,7 +9,7 @@ DATASET (made here from fixed seeds, so everyone gets the same pictures; NO real
     same file again, resized 50-90 %, cut left, cut right, cut both sides (20-55 % of the width removed, full height kept),
     slim side cut (6-12 % removed), cut top / bottom, ordinary crop (45-85 % of both sides), side cut AND resized
     very narrow side piece (62-75 % of the width removed)
-  Changed copies the check was NOT built for (reported as they are, outside the totals): mirrored, turned by 3 degrees, squeezed by 15 %
+  Changed copies the check was NOT built for (reported as they are, outside the totals): turned by 3 degrees, squeezed by 15 %
   Pairs that must NOT be reported:
     different scenes (every original with 12 others), different scenes with a different picture shape,
     honest repair: same spot, new sensor noise, the hole is gone; the camera moved a little / came closer / is a phone with a wider picture
@@ -27,7 +27,7 @@ from PIL import Image, ImageDraw
 from app.services import evidence as ev
 
 W, H, KINDS, EACH = 960, 720, ("street", "soft", "rough", "rows"), 10
-NOT_BUILT_FOR = ("mirrored", "turned by 3 degrees", "squeezed by 15 %")
+NOT_BUILT_FOR = ("turned by 3 degrees", "squeezed by 15 %")
 
 
 def original(kind: str, seed: int, hole: bool = False, shift: int = 0) -> Image.Image:
@@ -99,7 +99,8 @@ def one(job: tuple) -> tuple:
     def look(img, q=None):
         img = saved(img, q or int(rng.integers(60, 91)))
         t = time.perf_counter()
-        out = ev.Look(img), ev.measure(img)["phash"]
+        turned = img.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        out = ev.Look(img), ev.measure(img)["phash"], (ev.Look(turned), ev.measure(turned)["phash"])
         prep.append(time.perf_counter() - t)
         return out
 
@@ -117,7 +118,7 @@ def judge(x, y) -> tuple:
     t0 = time.perf_counter()
     old = previous(x[0], y[0], x[1], y[1]) is not None
     t1 = time.perf_counter()
-    new = ev.same_picture(x[0], y[0], x[1], y[1]) is not None
+    new = ev._alike(y[0], y[1], y[2], x[0], x[1]) is not None  # y is the new photo, as in evidence.check
     return old, new, t1 - t0, time.perf_counter() - t1
 
 

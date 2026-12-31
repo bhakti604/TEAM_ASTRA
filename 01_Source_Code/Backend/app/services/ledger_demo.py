@@ -37,6 +37,8 @@ def tamper(db: Session, audit_id: int | None = None) -> int:
 
 
 def restore(db: Session) -> list[int]:
+    if not settings.demo_tamper_enabled:
+        raise TamperDisabled("Demo tampering is disabled")
     restored = []
     for t in db.scalars(select(DemoTamper)).all():
         db.execute(update(AuditLog).where(AuditLog.id == t.audit_id).values(summary=t.original_summary))

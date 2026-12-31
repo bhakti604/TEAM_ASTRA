@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { officerApi, type LedgerRow, type Verify } from "@/lib/officer-api";
+import { useDemo } from "./useDemo";
 import { btnGhost, btnPrimary, Card, ErrorNote, StatusChip } from "./ui";
 
 export function Ledger() {
   const [rows, setRows] = useState<LedgerRow[]>([]);
   const [verify, setVerify] = useState<Verify | null>(null);
   const [tampered, setTampered] = useState<number | null>(null);
+  const demo = useDemo();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -54,7 +56,7 @@ export function Ledger() {
           ) : (
             <StatusChip level="critical">Chain BROKEN at row {verify.broken_at}: {verify.reason}</StatusChip>
           ))}
-          <span className="ml-auto flex gap-2">
+          {demo.tamper && <span className="ml-auto flex gap-2">
             <button type="button" className={btnGhost} disabled={busy}
               onClick={() => act(officerApi.ledgerTamper, (r) => setTampered((r as { tampered_row: number }).tampered_row))}>
               Demo: secretly edit a past row
@@ -63,12 +65,12 @@ export function Ledger() {
               onClick={() => act(officerApi.ledgerRestore, () => setTampered(null))}>
               Restore
             </button>
-          </span>
+          </span>}
         </div>
-        <p className="mt-2 text-xs text-muted">
+        {demo.tamper && <p className="mt-2 text-xs text-muted">
           The demo edits the database directly, as a dishonest insider would, bypassing the app. Restore puts the original text back.
           Disabled in production with DEMO_TAMPER_ENABLED=false.
-        </p>
+        </p>}
         <ErrorNote error={error} />
       </Card>
 

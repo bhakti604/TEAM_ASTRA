@@ -31,7 +31,10 @@ def test_ledger_tamper_can_be_disabled(client, monkeypatch):
     from app.config import settings
 
     monkeypatch.setattr(settings, "demo_tamper_enabled", False)
-    assert client.post("/api/ledger/demo-tamper").status_code == 403
+    assert client.post("/api/ledger/demo-tamper").status_code == client.post("/api/ledger/demo-restore").status_code == 403
+    r = client.post("/api/kavach/run", json={"ai": "offline"}).json()  # the attack test leaves the history alone too
+    assert r["passed"] == r["total"] == 14 and "tamper_history" not in {x["id"] for x in r["results"]}
+    assert client.get("/api/health").json()["demo"]["tamper"] is False
 
 
 def test_monsoon_drill_end_to_end(client):

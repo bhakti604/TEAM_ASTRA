@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 
 from app.db.models import AnonymousAccess, Category, Grievance, IdentityAccess, ProtectedIdentity, User
 from app.services import vault
-from app.services.pii import citizen_ref
+from app.services.pii import citizen_ref, mask_buildings
 from app.services.safety_terms import PERSONAL_TOPICS, sensitive_matches
 
 NORMAL, CONFIDENTIAL, ANONYMOUS = "NORMAL", "CONFIDENTIAL", "ANONYMOUS"
@@ -63,7 +63,10 @@ def specialist(topics: list[str]) -> str | None:
 
 
 def text_for_officers(g: Grievance, cat: Category | None, text: str | None) -> str | None:
-    """The exact place is hidden in its own field, so it must not stand in the words either."""
+    """The exact place is hidden in its own field, so it must not stand in the words either. The name of a building can tell who
+    lives there, so officers never see it in a protected case."""
+    if is_protected(g, cat):
+        text = mask_buildings(text)
     if text and g.locality and hides_place(g, cat):
         return re.sub(re.escape(g.locality), "[PLACE]", text, flags=re.IGNORECASE)
     return text
@@ -88,6 +91,15 @@ def stays_inside(g: Grievance) -> bool:
     return is_private(g) or bool(topics_of(g))
 
 
+def hide_home(g: Grievance) -> bool:
+    """Take the names of buildings out of the stored case. True when something was hidden; the caller keeps the original encrypted."""
+    before = (g.raw_text, g.description, g.locality)
+    g.raw_text, g.description, g.locality = (mask_buildings(t) for t in before)
+    if g.locality and "[BUILDING]" in g.locality:
+        g.locality = g.locality.replace("[BUILDING]", "").strip(" ,") or None
+    return before != (g.raw_text, g.description, g.locality)
+
+
 # ---------- confidential: the identity lives in its own encrypted record ----------
 def seal_case(db: Session, g: Grievance, user: User | None, originals: list[str] | None = None) -> None:
     """Take the account off the case. The citizen still finds it (owner_key); the case row alone names nobody."""
@@ -95,7 +107,11 @@ def seal_case(db: Session, g: Grievance, user: User | None, originals: list[str]
         return
     if user is None and g.user_id:
         user = db.get(User, g.user_id)
-    data = {"name": user.name if user else None, "phone": user.phone if user else None, "contact": g.contact, "words": originals or []}
+    words = originals or []
+    stored = g.raw_text
+    if hide_home(g) and not words:
+        words = [stored]
+    data = {"name": user.name if user else None, "phone": user.phone if user else None, "contact": g.contact, "words": words}
     db.add(ProtectedIdentity(grievance_id=g.id, owner_key=vault.owner_key(user.id) if user else None, sealed=vault.seal(data)))
     from app.services.place import soften  # local import: place reads this module
 

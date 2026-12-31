@@ -50,7 +50,7 @@ from app.services.lifecycle import change_status
 from app.services.llm import get_llm
 from app.services.offline_ai import detect_language, english_keywords
 from app.config import settings
-from app.services.pii import citizen_ref, mask_pii
+from app.services.pii import citizen_ref, mask_buildings, mask_pii
 from app.services.security import log_refused
 from app.services.ratelimit import limit
 from app.services.safety_terms import injection_matches, sensitive_matches
@@ -703,6 +703,8 @@ def _submit(body: SubmitIn, db: Session, user: Filer) -> dict:
         "different": body.different, "relationship": talk.relation, "actions": issue_decomposition.actions_for(d.description_original) if talk.relation in ("single", "same_problem") else [],
         "answers": {k: v for k, v in (("landmark", d.landmark), ("days_seen", talk.days)) if v},
     }
+    if _is_private(entry):
+        intake["description_en"] = mask_buildings(intake["description_en"])  # the agents write their summaries from this
     # The original words stay on record; when the citizen rewrote the description, their version comes first.
     raw = (f"{d.description_original}\n" if edited or not entry["text"].strip() else "") + entry["text"]
     _put(row, {**_data(row), "intake": intake})  # saved with the case, so an interrupted one can be finished

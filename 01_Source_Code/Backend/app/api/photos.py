@@ -168,8 +168,8 @@ def decide_evidence(gid: str, body: DecisionIn, who: Who = Depends(require_offic
     accept = body.decision == "ACCEPT"
     if ev.get("decision") and not (ev["decision"] == "MORE_REQUESTED" and body.decision != "MORE"):
         raise HTTPException(409, f"This evidence was already decided ({WORDS[ev['decision']]}). Add a new photo to check again")
-    if accept and ev["verdict"] == "NEEDS_REVIEW" and ev["uploaded_by"] == who.username:
-        raise HTTPException(403, "This photo was flagged as suspicious, so someone other than the person who uploaded it must decide")
+    # Two people, always: the automatic check cannot recognise every trick, so nobody accepts a photo they sent themselves
+    require_scope(not (accept and ev["uploaded_by"] == who.username), "You uploaded this photo, so another supervisor or senior officer must accept it", db=db, who=who, action="accept own evidence", g=g)
     if (not accept or ev["verdict"] != "PLAUSIBLE") and len(note) < 5:
         raise HTTPException(422, "Say what is still needed" if body.decision == "MORE" else "Give a reason, for example what you saw on site")
     g.evidence = {**ev, "decision": {"ACCEPT": "ACCEPTED", "REJECT": "REJECTED", "MORE": "MORE_REQUESTED"}[body.decision], "decided_by": who.username, "decided_at": iso(utcnow()), "decision_note": note}

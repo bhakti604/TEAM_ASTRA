@@ -6,7 +6,7 @@ from playwright.sync_api import expect
 
 from conftest import WEB
 from proof import prove_repair
-from test_scenarios import api, citizen, file, officer, track
+from test_scenarios import api, citizen, file, make_officer, officer, track
 
 
 def resolve(gid):
@@ -23,7 +23,7 @@ def test_bus_moves_only_when_the_server_says_so(person):
     here = c.locator("ol li[aria-current=step]")
     expect(here).to_have_text(re.compile("Work started|With the department"))
     expect(c.get_by_text("Is the problem fixed?")).to_have_count(0)
-    prove_repair(c, officer(person), api, gid, seed=61)
+    prove_repair(c, officer(person), api, gid, seed=61, boss=lambda: officer(person, make_officer("proof.district", "D020", "SENIOR")))
     resolve(gid)
     track(c, gid)
     expect(here).to_contain_text("Work done")

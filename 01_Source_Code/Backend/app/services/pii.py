@@ -5,6 +5,8 @@ Catches (English, Hindi, Marathi, mixed; ASCII and Devanagari digits): phone num
 driving licence, passport, ration card, bank account, IFSC, UPI ID, date of birth, house / flat numbers and "my address
 is ...", names after a cue ("my name is", "contact", "Smt.", "मेरा नाम", "माझे नाव", "श्री", "नावाचा") and "First Surname"
 for common regional surnames. Village, area and road names stay: without them nobody can do the work.
+The name of a residential building is masked when the sentence says that somebody lives there or gives a flat number. In a
+private complaint it is masked everywhere (mask_buildings, called by services/privacy.py), because there it can name a person.
 It is rule based: an unusual name without any cue can still get through, so officers are asked not to copy names into notes.
 """
 import hashlib
@@ -27,6 +29,17 @@ _HOUSE = re.compile(r"\b(?:house|flat|door|plot|room|apartment|quarter|ghar|maka
                     r"(?:घर|मकान|फ्लॅट|फ्लैट|प्लॉट|खोली|दार)\s*(?:क्रमांक|क्र\.?|नंबर|नं\.?|संख्या)\s*[:\-]?\s*\d[\d/\-\w]*", re.IGNORECASE)
 _ADDRESS = re.compile(r"(?:\b(?:my |our |home |house |his |her )?address\b|\b(?:mera|maza|majha|unka) pata\b|(?:माझा|आमचा|घरचा|त्याचा|तिचा) पत्ता|(?:मेरा|हमारा|घर का|उसका) पता)"
                       r"\s*(?:is|hai|aahe|है|आहे)?\s*[:\-]?\s*([^.\n।]{0,60}?\d[^,.\n।]{0,30})", re.IGNORECASE)
+# Residential buildings: one to three name words in front of a building word ("Sai Krupa Apartment", "साई कृपा अपार्टमेंट").
+_NO_NAME = (r"(?:the|a|an|my|our|your|his|her|their|this|that|these|those|in|at|on|of|to|by|near|behind|opposite|opp|beside|from|outside|inside|front|around|and|or|is|are|was|has|for|with|"
+            r"old|new|big|small|same|whole|entire|every|each|all|some|many|other|next|nearby|housing|residential|co-?operative|credit|milk|water|mobile|cell|phone|electric|electricity|power|transmission|clock|watch|government|govt|school|college|hospital|live|lives|living|flat|house|room|wing|no|number|"
+            r"ke|ka|ki|me|mein|madhye|paas|pass|javal|jawal|samor|mazya|majhya|amchya|hamare|mere)")
+_BUILDING = re.compile(rf"(?:\b(?!{_NO_NAME}\b)[A-Za-z][\w'.&-]*\s+){{1,3}}(?:app?artments?|apts?\b\.?|society|residency|residence|heights|enclave|towers?|niwas|nivas|villas?|sadan|chs)\b(?:\s+(?:[A-Za-z]\s+)?wing(?:\s+[A-Za-z]\b)?)?|"
+                       r"(?:(?<![\u0900-\u097f])(?!(?:या|त्या|इस|उस|हा|ही|हे|आमच्या|माझ्या|आपल्या|आमची|माझी|हमारे|हमारी|मेरे|मेरी|जवळ|जवळच्या|समोर|मागे|पास|के|की|का|में|मध्ये|आणि|और|मी|आम्ही|मैं|हम|गृहनिर्माण|सहकारी|जुन्या|नवीन|पुरानी|नई|शासकीय|सरकारी|मोबाईल|मोबाइल|पाण्याचा|पानी|दूध)\s)[\u0900-\u097f]+\s+){1,3}"
+                       r"(?:अपार्टमेंट|अपार्टमेन्ट|सोसायटी|सोसाइटी|रेसिडेन्सी|रेसिडेंसी|हाईट्स|हाइट्स|निवास|सदन|टॉवर|टावर|एन्क्लेव|एनक्लेव)[\u0900-\u097f]*", re.IGNORECASE)
+_LIVES = re.compile(r"\[ADDRESS\]|\b(?:flat|house|room|apartment)\s+[A-Za-z]{0,2}-?\d|\b(?:i|we|she|he|who|they|family)\s+(?:am\s+|are\s+|is\s+)?(?:live|lives|living|stay|stays|staying|reside|resides|residing)\b|\b(?:resident|residents|tenant|owner)\s+(?:of|in|at)\b|"
+                    r"\bmy\s+(?:home|house|flat|building|society|apartment)\b|\bra?ha?t(?:o|e|a|i|aat|at)\b|राहत|राहणा|राहाय|रहत[ाीे]|रहने वाल|रहिवासी|निवासी|(?:माझ[ेाी]|मेर[ाी]|आमच[ेाी]) (?:घर|फ्लॅट|फ्लैट)", re.IGNORECASE)
+_FLAT = re.compile(r"\b(?:flat|house|room|apartment)\s+[A-Za-z]{0,2}-?\d+[A-Za-z]?\b", re.IGNORECASE)
+_SENTENCE = re.compile(r"[^.!?।\n]+(?:\.(?=\S)[^.!?।\n]+)*[.!?।\n]*")
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 NAME_EN = re.compile(r"\b(?:[Mm]y name is|I am|I'm)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2})")
 # Devanagari: mask the one or two words after the phrase, stopping at है / आहे.
@@ -58,6 +71,22 @@ _FULL = re.compile(r"\b(?!Near\b|The\b|In\b|At\b|From\b|Dr\b)[A-Z][a-z]{2,}\s+(?
 _FULL_DEV = re.compile(r"(?<![\u0900-\u097f])[\u0900-\u097f]{2,}\s+(?:पाटील|पाटिल|देशमुख|जाधव|पवार|शिंदे|कुलकर्णी|जोशी|गायकवाड|चव्हाण|कदम|देशपांडे|भोसले|"
                        r"वाघमारे|कांबळे|कांबले|राठोड|राठौड़|चौहान|मिश्रा|तिवारी|पांडे|ठाकूर|ठाकुर|मोहिते|भालेराव|केंद्रे|मुंढे|मुंडे|सावंत|कोल्हे|शर्मा|वर्मा|सिंह|यादव|गुप्ता|खान|शेख|लोखंडे|इंगळे)(?![\u0900-\u097f])"
                        r"(?!\s+(?:नगर|चौक|रोड|गल्ली|गली|कॉलनी|वाडी|वस्ती|मार्ग))")
+
+
+def mask_buildings(text: str | None) -> str | None:
+    """Every named residential building, for the officers' view of a private complaint. Shops, schools and roads stay."""
+    return _BUILDING.sub("[BUILDING]", text) if text else text
+
+
+def _own_home(text: str, found: list[str]) -> str:
+    """The building of somebody's home. "Garbage near Sai Krupa Apartment" alone is a place of work and stays."""
+    def one(m: re.Match) -> str:
+        s = m.group(0)
+        if not _LIVES.search(s) or not _BUILDING.search(s):
+            return s
+        found.append("ADDRESS")
+        return re.sub(r"\[ADDRESS\](?:[\s,]+\[ADDRESS\])+", "[ADDRESS]", _BUILDING.sub("[ADDRESS]", _FLAT.sub("[ADDRESS]", s)))
+    return _SENTENCE.sub(one, text)
 
 
 def mask_pii(text: str) -> tuple[str, list[str]]:
@@ -94,6 +123,7 @@ def _mask(text: str) -> tuple[str, tuple[str, ...]]:
         text = sub(_IDS, "ID_NUMBER", text)
         text = inner(_ADDRESS, "ADDRESS", text)
         text = sub(_HOUSE, "ADDRESS", text)
+    text = _own_home(text, found)
     text = sub(AADHAAR, "ID_NUMBER", text)
     text = sub(PHONE, "PHONE", text)
     text = sub(NAME_EN, "NAME", text, group=1)

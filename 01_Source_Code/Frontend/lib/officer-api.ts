@@ -587,6 +587,7 @@ export interface Evidence {
   ask_for: string[];
   before: string | null;
   after: string;
+  uploaded_by?: string;
   note: string;
   complaint?: { problem: string; place: string; filed_at: string; question: string };
   decision: "ACCEPTED" | "REJECTED" | "MORE_REQUESTED" | null;
@@ -751,6 +752,8 @@ export interface Health {
   ai: string;
   voice: boolean;
   providers: { email: boolean; whatsapp: boolean; sms: boolean };
+  /** demonstration tools this server allows; both are off on a live server */
+  demo?: { time_travel: boolean; tamper: boolean };
 }
 export interface GroupResult {
   id: string;

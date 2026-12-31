@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { Answer } from "@/lib/api";
 import { officerApi, type Grievance, type Timeline } from "@/lib/officer-api";
 import { useSession } from "@/lib/session";
+import { useDemo } from "./useDemo";
 import { QuestionFields } from "../QuestionFields";
 import { btnGhost, btnPrimary, Card, ErrorNote, field, parseUtc, Pill, StatusChip } from "./ui";
 
@@ -58,6 +59,7 @@ const LEVELS = ["Duty officer", "Supervisor", "Senior officer"];
 /** Who is responsible now, by when, and everything that led there. Original date and earlier deadlines stay visible. */
 export function CaseEscalation({ g, onDone }: { g: Grievance; onDone: () => Promise<void> }) {
   const s = useSession("officer");
+  const demo = useDemo();
   const [t, setT] = useState<Timeline | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -113,7 +115,7 @@ export function CaseEscalation({ g, onDone }: { g: Grievance; onDone: () => Prom
           </li>
         ))}
       </ol>
-      {open && s?.role === "ADMIN" && t.current_deadline && !t.needs_intervention && (
+      {demo.time_travel && open && s?.role === "ADMIN" && t.current_deadline && !t.needs_intervention && (
         <button type="button" className={`${btnGhost} mt-3`} disabled={busy} onClick={() => run(() => officerApi.simulateDeadline(g.id, t.current_deadline!))}>
           Demo clock: pretend the current deadline has passed
         </button>

@@ -54,9 +54,22 @@ def init_db() -> None:
     _add_missing_columns()
     if IS_SQLITE:
         _append_only("security_events", "security_reviews", "identity_access", "task_updates")
+        _protect_audit()
     from app.db.views import create_views
 
     create_views(engine)
+
+
+def _protect_audit() -> None:
+    """On a live server the database itself refuses to change the audit history. With the demonstration on, the ledger page may edit
+    one row to show that the hash chain finds it."""
+    from sqlalchemy import text
+
+    if not settings.demo_tamper_enabled:
+        return _append_only("audit_log")
+    with engine.begin() as conn:
+        for what in ("update", "delete"):
+            conn.execute(text(f"DROP TRIGGER IF EXISTS audit_log_no_{what}"))
 
 
 def _append_only(*tables: str) -> None:

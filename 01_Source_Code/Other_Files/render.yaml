@@ -1,3 +1,4 @@
+# NOT USED for production: the active file is /render.yaml in the root of this branch. Kept as submitted.
 # Render Blueprint for the PRATISAAD backend (Dashboard -> New -> Blueprint -> pick this repo).
 # The frontend goes to Vercel (root directory: frontend, env NEXT_PUBLIC_API_URL=<this service's URL>).
 services:

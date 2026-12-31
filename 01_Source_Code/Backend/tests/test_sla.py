@@ -107,3 +107,7 @@ def test_insights_and_breaches_prevented(client, monkeypatch):
 def test_time_travel_can_be_disabled(client, monkeypatch):
     monkeypatch.setattr(settings, "demo_time_travel", False)
     assert client.post("/api/sla/run", params={"as_of": "2030-01-01T00:00:00"}).status_code == 403
+    g = _file(client, category_id="C001", locality="Sonkhed", taluka="Loha", text="Pothole near the school")
+    assert client.get(f"/api/sla/grievances/{g['id']}", params={"as_of": "2030-01-01T00:00:00"}).status_code == 403
+    assert client.get(f"/api/sla/grievances/{g['id']}").status_code == 200
+    assert client.post("/api/drill/start", json={"limit": 1}).status_code == 403  # it moves the clock for every open case

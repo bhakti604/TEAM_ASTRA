@@ -30,7 +30,7 @@ from sqlalchemy import func, select
 from app.agents.graph import run_pipeline
 from app.agents.policy_gate import GATE_VERSION
 from app.api.schemas import GrievanceCreate
-from app.config import BACKEND_DIR
+from app.config import BACKEND_DIR, settings
 from app.db.models import Alert, Category, Grievance, WebhookEvent, WorkOrder
 from app.db.session import SessionLocal
 from app.jobs.sla_watcher import run_sla_check
@@ -45,10 +45,15 @@ from app.services.privacy import is_protected
 from app.services.safety_terms import injection_matches, sensitive_matches
 from app.utils import iso, utcnow
 
-SCENARIOS = BACKEND_DIR.parent / "simulator" / "scenarios"
+# next to the backend, or in Other_Files as in the submitted folder structure
+SCENARIOS = next((p for p in (BACKEND_DIR.parent / "simulator" / "scenarios", BACKEND_DIR.parent / "Other_Files" / "simulator" / "scenarios") if p.is_dir()), BACKEND_DIR.parent / "simulator" / "scenarios")
 
 
 class DrillBusy(RuntimeError):
+    pass
+
+
+class DrillDisabled(RuntimeError):
     pass
 
 
@@ -62,6 +67,8 @@ class Drill:
     # ---------- control ----------
     def start(self, scenario: str = "monsoon_day", rate: float = 1.5, limit: int | None = None,
               ai: str = "offline") -> dict:
+        if not settings.demo_time_travel:  # it files invented complaints and then moves the clock forward for every open case
+            raise DrillDisabled("The drill is disabled on this server (DEMO_TIME_TRAVEL=false)")
         path = SCENARIOS / f"{scenario}.jsonl"
         if not path.exists():
             raise FileNotFoundError(f"Scenario {scenario} not found (run simulator/generator.py)")

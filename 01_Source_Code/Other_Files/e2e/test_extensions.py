@@ -7,7 +7,7 @@ from playwright.sync_api import expect
 
 from conftest import API, WEB
 from proof import photo, scene
-from test_scenarios import api, citizen, file, officer, track
+from test_scenarios import api, citizen, file, make_officer, officer, track
 
 KINWAT = (19.62, 78.20)
 
@@ -15,6 +15,15 @@ KINWAT = (19.62, 78.20)
 def case_page(o, gid):
     o.goto(f"{WEB}/officer/grievances/{gid}")
     expect(o.get_by_role("heading", name=gid)).to_be_visible()
+
+
+def second_person(person, gid):
+    """Whoever sent the photo of the finished work cannot accept it. A coordinator of the district cell looks at it."""
+    b = officer(person, make_officer("proof.district", "D020", "SENIOR"))
+    case_page(b, gid)
+    ev = b.get_by_test_id("evidence")
+    expect(ev).to_be_visible()
+    return ev
 
 
 def tool(o, name):
@@ -147,14 +156,15 @@ def test_ext4_photo_evidence(person, kind):
     ev = o.get_by_test_id("evidence")
     if kind == "plausible":
         expect(ev).to_contain_text("looks plausible")
+        ev = second_person(person, gid)
         ev.get_by_role("button", name="Accept evidence").click()
         expect(ev).to_contain_text("Accepted")
     else:
         expect(ev).to_contain_text("suspicious")
         expect(ev).to_contain_text("same picture")
-        ev.get_by_placeholder("What did you check?").fill("It looks fine to me")
-        ev.get_by_role("button", name="Accept evidence").click()
-        expect(o.get_by_role("alert").filter(has_text="someone other than")).to_be_visible()
+        expect(ev).to_contain_text("another supervisor or senior officer must accept it")
+        expect(ev.get_by_role("button", name="Accept evidence")).to_have_count(0)
+        expect(ev.get_by_role("button", name="Reject")).to_be_visible()
 
 
 @pytest.mark.parametrize("side,box", [("left", (330, 0, 960, 720)), ("right", (0, 0, 600, 720)), ("both", (200, 0, 760, 720))])
@@ -299,7 +309,8 @@ def test_ext7_dispute_then_missed_deadlines(person):
         o.locator("label").filter(has_text="Add before photo").locator("input").set_input_files(photo(scene(31, hole=True), datetime.utcnow()))
         expect(o.get_by_alt_text("The problem before the work")).to_be_visible()
         o.locator("label").filter(has_text="Add photo of the finished work").locator("input").set_input_files(photo(scene(31, shift=25), datetime.utcnow() + timedelta(hours=1)))
-        ev = o.get_by_test_id("evidence")
+        expect(o.get_by_test_id("evidence")).to_be_visible()
+        ev = second_person(person, gid)
         ev.get_by_placeholder("What did you check?").fill("I visited the place")
         ev.get_by_role("button", name="Accept evidence").click()
         expect(ev).to_contain_text("Accepted")

@@ -1,5 +1,6 @@
 """Central settings. Every threshold the agents or policy use lives here, so it can be
 tuned with environment variables (or backend/.env) instead of editing code."""
+import os
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -11,6 +12,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=BACKEND_DIR / ".env", extra="ignore")
 
     app_name: str = "PRATISAAD"
+    # A live server with real complaints. Render sets RENDER by itself; elsewhere set PRODUCTION=true. It switches off the
+    # demonstration tools below, whatever their own settings say, and refuses to start with missing secrets (production_problems).
+    production: bool = bool(os.environ.get("RENDER"))
 
     # SQLite by default (zero setup). Set DATABASE_URL to a Postgres URL for deployment.
     database_url: str = f"sqlite:///{(BACKEND_DIR / 'pratisaad.db').as_posix()}"
@@ -94,6 +98,9 @@ class Settings(BaseSettings):
 
     upload_dir: Path = BACKEND_DIR / "uploads"  # complaint photos (git-ignored)
 
+    backup_dir: Path | None = None              # a daily, checked copy of the SQLite database goes here (jobs/backup.py)
+    backup_keep: int = 3
+
     # Dispute handling
     dispute_priority_boost: float = 1.20
     dispute_window_days: int = 30          # a resolution can be disputed this long after it was resolved/closed
@@ -138,4 +145,34 @@ def allowed_origins(setting: str) -> list[str]:
     return list(dict.fromkeys(out + twin))
 
 
+def production_problems(s: Settings) -> list[str]:
+    """What is wrong with the settings of a live server. Names only, never values."""
+    out = []
+    if len(s.auth_secret) < 32:
+        out.append("AUTH_SECRET is missing or shorter than 32 characters")
+    if len(s.identity_key) < 32:
+        out.append("IDENTITY_KEY is missing or shorter than 32 characters")
+    if s.citizen_ref_salt == Settings.model_fields["citizen_ref_salt"].default or len(s.citizen_ref_salt) < 16:
+        out.append("CITIZEN_REF_SALT is missing, too short or still the public demo value")
+    origins = [o.strip() for o in s.cors_origins.split(",") if o.strip()]
+    if not origins or any(not o.startswith("https://") for o in origins):
+        out.append("CORS_ORIGINS must list the https:// address of the website and nothing else")
+    app_dir = BACKEND_DIR.as_posix() + "/"
+    if s.database_url.startswith("sqlite") and s.database_url.split("///", 1)[-1].startswith(app_dir):
+        out.append("DATABASE_URL points into the program folder, which every deployment replaces")
+    if (s.upload_dir.as_posix() + "/").startswith(app_dir):
+        out.append("UPLOAD_DIR points into the program folder, which every deployment replaces")
+    return out
+
+
+def storage_is_mounted(s: Settings) -> bool | None:
+    """Is the SQLite file on a disk of its own? False = it disappears with the next deployment. None = another database."""
+    if not s.database_url.startswith("sqlite"):
+        return None
+    folder = Path(s.database_url.split("///", 1)[-1]).parent
+    return any(os.path.ismount(p) for p in (folder, *folder.parents) if p != p.parent)
+
+
 settings = Settings()
+if settings.production:
+    settings.demo_time_travel = settings.demo_tamper_enabled = False

@@ -3,6 +3,7 @@
 The browser tests share one server, and test_ext1 activates V2, V3 and V4 on it. So a test may meet V1 (run alone) or V4 (whole
 suite). These helpers read the rule of the case from the server and then follow it; they never switch a rule off."""
 import io
+import re
 from datetime import datetime, timedelta
 
 import numpy as np
@@ -53,7 +54,7 @@ def answer_policy_questions(c, api, gid):
 
 def prove_repair(c, o, api, gid, seed, boss=None):
     """Before photo from the citizen, after photo from the officer, and the officer accepts them. `c` shows the tracking page.
-    A duty officer cannot accept their own proof: then boss() signs a supervisor in, who does it."""
+    Nobody can accept their own proof: boss() signs a second person in, who does it."""
     if api("GET", f"/api/grievances/{gid}")[1]["policy"]["evidence_mode"] != "before_after":
         return False
     code, r = api("PATCH", f"/api/grievances/{gid}/status", {"status": "RESOLVED", "actor": "HUMAN_OFFICER", "note": "Done"})
@@ -68,7 +69,7 @@ def prove_repair(c, o, api, gid, seed, boss=None):
     expect(ev).to_be_visible(timeout=45000)  # the server compares it with the photos of other complaints, about 0.3 s each
     expect(ev).not_to_contain_text("suspicious")
     if boss:
-        expect(ev).to_contain_text("Your supervisor or a senior officer decides")
+        expect(ev).to_contain_text(re.compile("Your supervisor or a senior officer decides|another supervisor or senior officer must accept it"))
         expect(ev.get_by_role("button", name="Accept evidence")).to_have_count(0)
         o = boss()
         o.goto(f"{WEB}/officer/grievances/{gid}")

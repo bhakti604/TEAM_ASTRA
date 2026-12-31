@@ -1,0 +1,62 @@
+name: Production checks
+
+on:
+  push:
+    branches: [production]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 01_Source_Code/Backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: 01_Source_Code/Backend/constraints.txt
+      - run: pip install -r requirements.txt -c constraints.txt
+      - run: python -m pytest -q
+      - run: python -m eval.run_eval --offline
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 01_Source_Code/Frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: 01_Source_Code/Frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: https://api.example.invalid
+      - run: npx tsc --noEmit
+
+  image:
+    name: Server image with 512 MB and a restart
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f 01_Source_Code/Backend/Dockerfile -t pratisaad-api .
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install httpx pillow numpy
+      - name: Start like Render, load it, replace the container, look for the data
+        run: bash 01_Source_Code/Other_Files/scripts/check-image.sh

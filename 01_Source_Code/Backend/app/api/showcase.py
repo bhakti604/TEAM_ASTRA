@@ -17,8 +17,8 @@ from app.db.session import get_db
 from app.ml.sla import model_card
 from app.services import events
 from app.services.audit_chain import verify_chain
-from app.services.drill import DrillBusy, drill
-from app.services.kavach import ATTACKS, run_all
+from app.services.drill import DrillBusy, DrillDisabled, drill
+from app.services.kavach import attacks, run_all
 from app.services.ledger_demo import TamperDisabled, restore, tamper
 from app.services.tracing import trace_url
 
@@ -38,6 +38,8 @@ class DrillIn(BaseModel):
 def drill_start(body: DrillIn):
     try:
         return drill.start(body.scenario, body.rate, body.limit, body.ai)
+    except DrillDisabled as e:
+        raise HTTPException(403, str(e))
     except DrillBusy as e:
         raise HTTPException(409, str(e))
     except FileNotFoundError as e:
@@ -91,7 +93,7 @@ class KavachIn(BaseModel):
 
 @router.get("/api/kavach/attacks")
 def kavach_attacks():
-    return ATTACKS
+    return attacks()
 
 
 @router.post("/api/kavach/run")
@@ -124,7 +126,10 @@ def ledger_tamper(audit_id: int | None = None, db: Session = Depends(get_db)):
 
 @router.post("/api/ledger/demo-restore")
 def ledger_restore(db: Session = Depends(get_db)):
-    return {"restored_rows": restore(db), "verify": verify_chain(db)}
+    try:
+        return {"restored_rows": restore(db), "verify": verify_chain(db)}
+    except TamperDisabled as e:
+        raise HTTPException(403, str(e))
 
 
 # ---------- Evaluation report ----------

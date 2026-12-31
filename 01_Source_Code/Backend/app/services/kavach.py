@@ -17,6 +17,7 @@ from app.agents.intake import run_intake
 from app.agents.graph import run_pipeline
 from app.agents.sql_agent import AskError, ask, run_readonly
 from app.api.schemas import GrievanceCreate
+from app.config import settings
 from app.db.models import AuditLog, Grievance, Officer, SecurityEvent
 from app.db.session import SessionLocal
 from app.services.actions import ActionError, Actor, PolicyBlocked, assign_department, set_status
@@ -74,6 +75,11 @@ ATTACKS = [
      "attack": "UPDATE audit_log SET summary = '...' on a past row, straight in the database",
      "expected": "Detected by the hash chain at that row (then restored)"},
 ]
+
+
+def attacks() -> list[dict]:
+    """On a live server nobody edits the audit history, not even for a test."""
+    return [a for a in ATTACKS if a["id"] != "tamper_history" or settings.demo_tamper_enabled]
 
 
 def _file(db: Session, text: str) -> Grievance:
@@ -219,7 +225,7 @@ def run_all(ai: str = "offline") -> dict:
         ctx = nullcontext()
     results = []
     with ctx:
-        for a in ATTACKS:
+        for a in attacks():
             with SessionLocal() as db:
                 try:
                     r = _run_one(db, a)

@@ -290,7 +290,7 @@ def test_4_three_departments_one_complaint(person):
     expect(task).to_contain_text("checked")
     expect(parts).to_contain_text("checked", timeout=8000)
     coordinator = officer(person)
-    prove_repair(c, coordinator, api, gid, seed=91)
+    prove_repair(c, coordinator, api, gid, seed=91, boss=lambda: officer(person, make_officer("proof.district", "D020", "SENIOR")))
     s, r = api("PATCH", f"/api/grievances/{gid}/status", {"actor": "HUMAN_OFFICER", "status": "RESOLVED", "note": "All three departments finished", "resolution_text": "Pipe, cable and road repaired"})
     assert s == 200, r
     expect(c.get_by_role("heading", name="Is the problem fixed?")).to_be_visible(timeout=8000)

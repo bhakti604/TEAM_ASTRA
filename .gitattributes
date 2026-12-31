@@ -1,0 +1,3 @@
+# Line ends inside a Linux container
+*.sh text eol=lf
+Dockerfile text eol=lf

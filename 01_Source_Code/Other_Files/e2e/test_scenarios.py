@@ -138,7 +138,7 @@ def test_scenario_3_duplicate_group_and_escalation(person):
     o = officer(person)
     for p, gid, seed in ((a, ga, 51), (b, gb, 52)):  # every complaint of the group needs its own proof
         track(p, gid)
-        prove_repair(p, o, api, gid, seed)
+        prove_repair(p, o, api, gid, seed, boss=lambda: officer(person, make_officer("proof.district", "D020", "SENIOR")))
     o.goto(WEB + "/officer/alerts")
     expect(o.get_by_text(re.compile(f"SLA_BREACH {ga}"))).to_be_visible()
     o.goto(WEB + "/officer/incidents")
@@ -322,14 +322,14 @@ def test_group_message_says_what_really_happened(person):
     expect(out).not_to_contain_text("✓")
     track(a, ga)
     expect(a.get_by_text("Is the problem fixed?")).to_have_count(0)
-    prove_repair(a, o, api, ga, seed=71)
+    prove_repair(a, o, api, ga, seed=71, boss=lambda: officer(person, make_officer("proof.district", "D020", "SENIOR")))
     resolve_all()
     expect(out).to_contain_text("Only 1 of 2 complaints were resolved.")
     expect(out).to_contain_text("1 citizen was told about their own complaint.")
     expect(out).to_contain_text(f"{gb} skipped")
     track(b, gb)
     expect(b.get_by_text("Is the problem fixed?")).to_have_count(0)  # not told, because nothing was done
-    prove_repair(b, o, api, gb, seed=72)
+    prove_repair(b, o, api, gb, seed=72, boss=lambda: officer(person, make_officer("proof.district", "D020", "SENIOR")))
     resolve_all()
     expect(out).to_contain_text("Resolved: 1 · Skipped: 1 · Failed: 0 · Still open: 0")  # still visible after the group is finished
     for p, gid in ((a, ga), (b, gb)):

@@ -11,7 +11,7 @@ from sqlalchemy import select, text
 from app.db.models import AnonymousAccess, AuditLog, CaseMessage, Grievance, IdentityAccess, Notification, Officer, ProtectedIdentity, SavedDraft, User
 from app.db.session import SessionLocal
 from app.services import privacy, reminders, vault
-from app.services.pii import mask_pii
+from app.services.pii import mask_buildings, mask_pii
 from app.services.passwords import hash_password
 from app.services.safety_terms import sensitive_matches
 from app.utils import utcnow
@@ -441,3 +441,52 @@ def test_live_updates_with_a_private_code(c):
 def test_the_word_before_a_name_stays():
     assert mask_pii("He threatened Ramesh Patil on 9822012345")[0] == "He threatened [NAME] on [PHONE]"
     assert mask_pii("told ramesh kumar Patil")[0].endswith("[NAME]")
+
+
+# ---------- the name of a building can tell who lives there ----------
+@pytest.mark.parametrize("words,hidden,kept", [
+    ("I live at Flat 12, Sai Krupa Apartment, Itwara, Nanded and garbage is not collected", "Krupa", "Itwara, Nanded"),
+    ("Sai Krupa Apartment, flat 5B, Vazirabad: the drain is blocked", "Krupa", "Vazirabad"),
+    ("We live in shanti heights and the water is dirty", "shanti", "water is dirty"),
+    ("mi Sai Krupa apartment madhye rahto, kachra uchalla nahi", "Krupa", "kachra uchalla nahi"),
+    ("मी साई कृपा अपार्टमेंटमध्ये राहतो, कचरा तीन दिवस उचलला नाही", "कृपा", "कचरा तीन दिवस"),
+    ("मैं शांति निवास में रहता हूँ, पानी नहीं आता", "शांति", "पानी नहीं आता"),
+])
+def test_the_building_of_somebodys_home_is_masked(words, hidden, kept):
+    out, found = mask_pii(words)
+    assert hidden not in out and kept in out and "ADDRESS" in found and mask_pii(out)[0] == out
+
+
+@pytest.mark.parametrize("words", ["Garbage is not collected near Sai Krupa Apartment in Itwara", "The school building in Kinwat is damaged", "The water tower in Mahur leaks",
+                                   "I live near Ganesh Nagar and the drain is blocked", "साई कृपा अपार्टमेंट जवळ कचरा आहे", "शासकीय निवास समोर खड्डा आहे"])
+def test_a_building_as_a_place_of_work_stays_in_an_ordinary_complaint(words):
+    assert mask_pii(words)[0] == words
+
+
+@pytest.mark.parametrize("words", ["The school building in Kinwat is damaged", "The water tower in Mahur leaks", "The mobile tower near the housing society in Loha", "शासकीय निवास समोर खड्डा आहे"])
+def test_public_buildings_stay_in_a_private_complaint(words):
+    assert mask_buildings(words) == words
+
+
+@pytest.mark.parametrize("mode", ["confidential", "anonymous"])
+def test_a_private_complaint_never_shows_the_building(c, mode):
+    h = anon(c) if mode == "anonymous" else citizen(c)[0]
+    words = "Garbage is not collected near Sai Krupa Apartment in Kinwat for 3 days"
+    gid, _ = file_it(c, h, words, **({} if mode == "anonymous" else {"privacy": "CONFIDENTIAL"}))
+    assert "Krupa" not in everything_in(gid)
+    a = login(c, "pt.admin")
+    for u in ("", "/why", "/timeline", "/tasks", "/notifications"):
+        r = c.get(f"/api/grievances/{gid}{u}", headers=a)
+        assert r.status_code == 200 and "Krupa" not in r.text, u
+    assert "Krupa" not in c.get("/api/audit-logs?limit=2000", headers=a).text
+    assert c.post(f"/api/me/complaints/{gid}/messages", json={"text": "It is behind Sai Krupa Apartment"}, headers=h).status_code == 201
+    assert "Krupa" not in c.get(f"/api/grievances/{gid}/mailbox", headers=a).text
+
+
+def test_an_older_private_row_is_masked_when_it_is_read(c):
+    gid, _ = file_it(c, anon(c), "Garbage is not collected in Kinwat for 3 days")
+    with SessionLocal() as db:
+        g = db.get(Grievance, gid)
+        g.raw_text = g.description = "Garbage near Sai Krupa Apartment"
+        db.commit()
+    assert "Krupa" not in c.get(f"/api/grievances/{gid}", headers=login(c, "pt.admin")).text

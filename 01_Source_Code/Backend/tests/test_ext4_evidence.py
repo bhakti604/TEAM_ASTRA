@@ -57,6 +57,14 @@ def who(name):
     app.dependency_overrides[require_officer] = lambda: Who(username=name, name=name, role="ADMIN")
 
 
+def second(client, gid, note="", uploader="field-1"):
+    """Another person than the one who sent the photo accepts it."""
+    who("officer-b")
+    r = client.post(f"/api/grievances/{gid}/evidence/decision", json={"accept": True, "note": note})
+    who(uploader)
+    return r
+
+
 @pytest.fixture
 def case(client):
     who("field-1")
@@ -94,6 +102,10 @@ def test_demo_check_a_plausible_repair_still_needs_a_person(client, case):
     assert r.status_code == 409 and "accept" in r.json()["detail"]
     ai = {"status": "RESOLVED", "actor": "AI_SYSTEM"}
     assert client.patch(f"/api/grievances/{case}/status", json=ai).status_code in (403, 422)
+    mine = client.post(f"/api/grievances/{case}/evidence/decision", json={"accept": True, "note": "I took it myself"})
+    assert mine.status_code == 403 and "You uploaded this photo" in mine.json()["detail"]  # also when nothing looks suspicious
+    assert resolve(client, case).status_code == 409
+    who("officer-a")
     assert client.post(f"/api/grievances/{case}/evidence/decision", json={"accept": True}).json()["decision"] == "ACCEPTED"
     assert resolve(client, case).status_code == 200
     assert client.get(f"/api/grievances/{case}").json()["status"] == "RESOLVED"  # not CLOSED: the citizen decides
@@ -147,8 +159,8 @@ def test_missing_or_unclear_evidence_asks_for_more(client, case):
     assert any("sharper" in a for a in ev["ask_for"])
     # an officer may still accept it after a visit, but must say why
     url = f"/api/grievances/{case}/evidence/decision"
-    assert client.post(url, json={"accept": True}).status_code == 422
-    assert client.post(url, json={"accept": True, "note": "I inspected the road myself"}).json()["decision"] == "ACCEPTED"
+    assert second(client, case).status_code == 422
+    assert second(client, case, "I inspected the road myself").json()["decision"] == "ACCEPTED"
     # a new photo needs a new decision; the earlier one is kept
     ev = officer(client, case, jpeg(scene(9), at=NOW + timedelta(hours=2)))
     assert ev["decision"] is None and len(ev["previous"]) == 2 and ev["previous"][-1]["decision"] == "ACCEPTED"
@@ -180,12 +192,12 @@ def test_a_reused_photo_is_found_among_many_and_each_picture_is_prepared_once(cl
     assert officer(client, case, jpeg(scene(80, shift=25), at=NOW + timedelta(hours=1), gps=KINWAT))["verdict"] == "PLAUSIBLE"
     with SessionLocal() as db:
         stored = len(db.scalars(select(Photo.id)).all())
-    assert len(made) <= stored
+    assert len(made) <= 2 * stored  # at most once as it is and once mirrored
     before = len(made)
     small = jpeg(scene(70, hole=True).crop((200, 150, 760, 600)), at=NOW + timedelta(hours=1), gps=KINWAT)
     ev = officer(client, case, small)
     assert ev["verdict"] == "NEEDS_REVIEW" and "another complaint" in ev["suspicious"][0]
-    assert len(made) == before + 1  # only the new picture; nothing was prepared twice
+    assert len(made) == before + 2  # only the new picture and its mirror image; nothing was prepared twice
     assert len(evidence._looks) <= evidence.KEEP_LOOKS
 
 
@@ -235,7 +247,7 @@ def test_officer_note_mode_needs_a_note(client):
 def test_after_a_dispute_the_old_photos_no_longer_count(client, case):
     citizen(client, case, jpeg(scene(20, hole=True), at=NOW, gps=KINWAT))
     officer(client, case, jpeg(scene(20, shift=25), at=NOW + timedelta(hours=1), gps=KINWAT))
-    client.post(f"/api/grievances/{case}/evidence/decision", json={"accept": True})
+    second(client, case)
     assert resolve(client, case).status_code == 200
     client.post(f"/api/grievances/{case}/dispute", json={"reason": "Still broken"})
     assert resolve(client, case).status_code == 409
@@ -289,7 +301,7 @@ def test_an_officer_can_ask_for_more_evidence(client, case):
     assert resolve(client, case).status_code == 409  # asking is not accepting
     ev = officer(client, case, jpeg(scene(360, shift=30), at=NOW + timedelta(hours=2), gps=KINWAT))
     assert ev["decision"] is None and ev["previous"][-1]["decision"] == "MORE_REQUESTED"
-    assert client.post(url, json={"decision": "ACCEPT"}).json()["decision"] == "ACCEPTED"
+    assert second(client, case).json()["decision"] == "ACCEPTED"
     assert client.post(url, json={"decision": "REJECT", "note": "changed my mind"}).status_code == 409
     steps = client.get(f"/api/grievances/{case}/evidence/history").json()
     assert [(s["step"], s.get("decision") or s["verdict"]) for s in steps] == [("CHECK", "PLAUSIBLE"), ("DECISION", "MORE_REQUESTED"), ("CHECK", "PLAUSIBLE"), ("DECISION", "ACCEPTED")]
@@ -319,3 +331,35 @@ def test_missing_metadata_is_a_question_not_an_accusation(client, case):
     ev = officer(client, case, jpeg(scene(390, shift=25)))
     assert ev["verdict"] == "MORE_EVIDENCE" and not ev["suspicious"] and any("no time" in u for u in ev["uncertain"])
     assert client.get(f"/api/grievances/{case}").json()["gate"]["rule"] != "R12_EVIDENCE"
+
+
+# ---------- a photo seen in a mirror ----------
+@pytest.mark.parametrize("change", [lambda i: i, lambda i: i.resize((800, 600)), lambda i: i.crop((200, 0, 960, 720))], ids=["whole", "resized", "cut"])
+def test_a_mirrored_before_photo_is_recognised(client, case, change):
+    first = scene(910, hole=True)
+    ev = _suspicious(client, case, jpeg(first, at=NOW, gps=KINWAT), jpeg(change(first.transpose(Image.Transpose.FLIP_LEFT_RIGHT)), at=NOW + timedelta(hours=1), gps=KINWAT), "mirrored copy")
+    assert ev["decision"] is None
+
+
+def test_a_mirrored_photo_of_another_case_is_recognised(client, case):
+    citizen(client, case, jpeg(scene(911, hole=True), at=NOW))
+    officer(client, case, jpeg(scene(911, shift=25), at=NOW + timedelta(hours=1)))
+    other = client.post("/api/grievances", json={"raw_text": "Large pothole", "category_id": "C001", "confidence": 0.95, "taluka": "Kinwat"}).json()["id"]
+    own(other)
+    citizen(client, other, jpeg(scene(912, hole=True), at=NOW))
+    ev = officer(client, other, jpeg(scene(911, shift=25).transpose(Image.Transpose.FLIP_LEFT_RIGHT), at=NOW + timedelta(hours=1)))
+    assert any("mirrored copy of a photo already used in another complaint" in x for x in ev["suspicious"]), ev
+
+
+def test_a_supervisor_cannot_accept_the_photo_they_uploaded(client, case):
+    citizen(client, case, jpeg(scene(913, hole=True), at=NOW))
+    dept = client.get(f"/api/grievances/{case}").json()["assigned_dept"]
+    supervisor = lambda name: app.dependency_overrides.update({require_officer: lambda: Who(username=name, name=name, role="OFFICER", department_id=dept, level="SUPERVISOR")})  # noqa: E731
+    supervisor("sup-1")
+    assert officer(client, case, jpeg(scene(913, shift=25), at=NOW + timedelta(hours=1)))["verdict"] != "NEEDS_REVIEW"
+    url = f"/api/grievances/{case}/evidence/decision"
+    assert client.post(url, json={"decision": "ACCEPT", "note": "fine"}).status_code == 403
+    with SessionLocal() as db:
+        assert db.scalar(select(AuditLog.id).where(AuditLog.record_id == case, AuditLog.outcome == "BLOCKED")) is not None
+    supervisor("sup-2")
+    assert client.post(url, json={"decision": "ACCEPT", "note": "I went there"}).status_code == 200
